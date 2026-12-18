@@ -1,0 +1,20 @@
+# Run in elevated Windows PowerShell on a domain member.
+# This checks machine trust. User tickets need a separate sign-in test.
+$ErrorActionPreference = 'Stop'
+$computer = Get-CimInstance Win32_ComputerSystem
+if (!$computer.PartOfDomain -or $computer.DomainRole -ge 4) {
+    throw 'Run this check on a member workstation or member server.'
+}
+
+$record = "_ldap._tcp.dc._msdcs.$($computer.Domain)"
+$controllers = Resolve-DnsName -Name $record -Type SRV -DnsOnly |
+    Where-Object { $_.Type -eq 'SRV' -and $_.NameTarget }
+if (-not $controllers) {
+    throw 'DNS returned no domain controller SRV targets.'
+}
+
+[pscustomobject]@{
+    Domain                = $computer.Domain
+    AdvertisedControllers = $controllers.NameTarget -join ', '
+    SecureChannel         = Test-ComputerSecureChannel
+}

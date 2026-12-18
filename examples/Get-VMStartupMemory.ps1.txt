@@ -1,0 +1,17 @@
+# Run locally on a Hyper-V host. Supply one exact VM name.
+# Free memory is a snapshot. Allow for host reserve and VM overhead separately.
+param([Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$VMName)
+$ErrorActionPreference = 'Stop'
+if ([System.Management.Automation.WildcardPattern]::ContainsWildcardCharacters($VMName)) {
+    throw 'Supply a single VM name without wildcards.'
+}
+$vm = Get-VM -Name $VMName
+# CIM reports free physical memory in KiB. Hyper-V reports startup memory in bytes.
+$freeHostMemory = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory * 1KB
+
+[pscustomobject]@{
+    VM                  = $vm.Name
+    State               = $vm.State
+    StartupMemoryGiB    = [math]::Round($vm.MemoryStartup / 1GB, 2)
+    FreeHostMemoryGiB   = [math]::Round($freeHostMemory / 1GB, 2)
+}
