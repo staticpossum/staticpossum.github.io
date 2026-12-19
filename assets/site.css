@@ -26,8 +26,7 @@ section[id] { scroll-margin-top: 1.25rem; }
 .site-head { background: #fafbf8; border-bottom: 1px solid var(--edge); }
 .head-inner, .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; }
 .head-inner { min-height: 72px; }
-.brand { display: inline-flex; align-items: center; flex-shrink: 0; gap: .7rem; font-weight: 750; color: var(--ink); text-decoration: none; }
-.brand-mark { width: 30px; height: 30px; border-radius: 6px; background: var(--dark); fill: var(--mint); }
+.brand { flex-shrink: 0; font-weight: 750; }
 .menu-toggle { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: transparent; color: var(--dark); border: 1px solid var(--edge); border-radius: 6px; cursor: pointer; }
 .menu-toggle:hover, .menu-toggle[aria-expanded="true"] { background: var(--band); }
 .menu-toggle[aria-expanded="false"] path:last-child,
