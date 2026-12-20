@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Justin Thomas documents a five-VM Hyper-V lab, Windows domain deployment, network troubleshooting and work on repeatable server configuration.">
+  <meta name="description" content="Justin Thomas on production Hyper-V administration, Windows deployment and a five-VM lab testing Salt configuration drift and Windmill approvals.">
   <meta name="robots" content="noindex, nofollow">
   <title>Justin Thomas | Infrastructure Engineering Portfolio</title>
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
@@ -37,14 +37,14 @@
           <p class="eyebrow">Infrastructure engineering</p>
           <h1>Infrastructure &amp; automation lab<span class="accent">.</span></h1>
         </div>
-        <p>I'm Justin Thomas, an IT infrastructure professional with a background in Windows and Linux systems administration and production virtualization.</p>
+        <p>I'm Justin Thomas, an IT infrastructure professional with a background in Windows and Linux systems administration and production virtualization. I’ve managed Hyper-V workloads, maintained Windows images with SmartDeploy and rolled out updates in stages. I built this lab to test how I’d automate and verify a server build.</p>
       </div>
     </section>
 
     <section class="section wrap" id="lab">
       <div class="section-intro">
         <h2>Lab architecture</h2>
-        <p>I built this five-VM Hyper-V lab to practice automating Windows Server deployments. My goal is to verify that each build has the right applications, updates and security settings. With a dedicated test VM, I can rebuild the server without disrupting the domain controller or my Windows 11 client.</p>
+        <p><strong>Five VMs, one Windows domain and a standalone test server.</strong> I tested Salt on a standalone Windows Server 2022 guest, where domain Group Policy couldn’t overwrite the settings I was checking. The Windows 11 client gives me a separate place to test Active Directory and DNS.</p>
       </div>
       <figure class="topology" aria-label="Host management and guest network paths">
         <div class="network"><strong>Isolated lab VLAN</strong><span>Routing · Firewall · DHCP</span></div>
@@ -59,9 +59,9 @@
             <ul class="guests">
               <li><strong>Windows Server</strong><span>Domain controller</span><small>AD DS and DNS</small></li>
               <li><strong>Windows 11 Enterprise</strong><span>Domain member</span><small>Client validation</small></li>
-              <li><strong>Ubuntu</strong><span>Ansible controller</span><small>Boot media staged, setup unverified</small></li>
-              <li><strong>Ubuntu</strong><span>Automation controller</span><small>Planned stack</small><small>Salt, Docker, Windmill, PostgreSQL</small></li>
-              <li><strong>Windows Server target</strong><span>Deployment tests</span><small>VM started, guest checks pending</small></li>
+              <li><strong>Ubuntu</strong><span>Ansible controller</span><small>Local playbook staged</small></li>
+              <li><strong>Ubuntu</strong><span>Automation controller</span><small>Salt, Docker, Windmill, PostgreSQL</small></li>
+              <li><strong>Windows Server target</strong><span>Standalone server</span><small>Enrolled Salt minion</small></li>
             </ul>
           </div>
         </div>
@@ -77,7 +77,7 @@
           <li><h3>VM sizing</h3><p>Before creating the VMs, I checked the install media, available RAM and disk space. Windows 11 uses dynamic memory. When I added the test server, I wanted to keep at least 8 GiB free on the host after startup.</p></li>
           <li><h3>Hyper-V networking</h3><p>The primary adapter handles host management. I dedicated the second adapter to the external virtual switch and disabled management OS sharing. The physical switch port was already on the lab VLAN, so I left the VM adapters untagged.</p></li>
           <li><h3>Active Directory and DNS</h3><p>I assigned the domain controller a static IP outside the DHCP pool, installed AD DS and DNS, and joined the Windows 11 client to the domain. I set up separate accounts for day-to-day use and administration.</p></li>
-          <li><h3>Backups and recovery</h3><p>With the domain controller and Windows 11 client running, I took data-consistent exports of both VMs. I recorded SHA-256 checksums for the exported files and confirmed both VMs stayed online.</p></li>
+          <li><h3>Backups and recovery</h3><p>I backed up all five VMs to independent storage and verified the files by reading them back and comparing SHA-256 hashes. I also checked the catalog for the domain controller’s System State backup.</p></li>
         </ol>
       </div>
     </section>
@@ -85,31 +85,44 @@
     <section class="section wrap" id="automation">
       <div class="section-intro">
         <h2>Infrastructure automation</h2>
-        <p>I wanted Windmill to coordinate the deployment without giving it direct access to the Hyper-V host. For this build, I ran PowerShell locally on the host to create the test VM.</p>
+        <p>I ran PowerShell on the Hyper-V host to provision the server. Salt manages the guest. Windmill coordinates requests through a restricted broker, so the worker doesn’t need administrator access to the host.</p>
       </div>
       <figure class="workflow">
-        <figcaption>Day 1 Windows Server workflow · Proposed sequence</figcaption>
+        <figcaption>Windows Server Day 1 · What ran in the lab</figcaption>
         <ol class="sequence">
-          <li><strong>Windmill</strong><span>Issue a request ID and pause for operator approval.</span><small>Flow prepared</small></li>
-          <li class="done"><strong>PowerShell + Hyper-V</strong><span>Check capacity and create the VM from a fixed profile.</span><small>Verified locally</small></li>
-          <li><strong>Operator</strong><span>Verify the guest, match Salt keys and approve the enrolled target.</span><small>Pending</small></li>
-          <li><strong>Salt</strong><span>Apply the package and service states twice through a restricted broker.</span><small>States prepared</small></li>
-          <li><strong>Windmill</strong><span>Match the result to the request and report changes or failures.</span><small>Live run pending</small></li>
+          <li class="done"><strong>PowerShell</strong><span>Check capacity and create the VM from a reusable profile.</span><small>VM verified</small></li>
+          <li class="done"><strong>Salt enrollment</strong><span>Check the server identity and both key fingerprints.</span><small>Remote ping passed</small></li>
+          <li class="done"><strong>Salt baseline</strong><span>Manage a folder and file, then repair a deliberate edit.</span><small>Final run · 0 changes</small></li>
+          <li class="done"><strong>Windmill</strong><span>Request a fresh Salt preview and pause for review.</span><small>Preview approved</small></li>
+          <li><strong>Application</strong><span>Check the PowerShell installer and application result.</span><small>Timed out · unverified</small></li>
         </ol>
       </figure>
       <div class="notes">
         <article>
-          <h3>What I tested</h3>
-          <p>Once the script finished, I checked the VM configuration in Hyper-V. I also staged the PowerShell 7 installer for the application deployment test and verified its Microsoft signature and SHA-256 hash.</p>
-          <p>The broker limits which Salt job Windmill can request. I tested it with three simulated Salt replies. It accepted the successful result and rejected a failed task and a reply from the wrong minion.</p>
+          <h3>Would Salt leave a working server alone?</h3>
+          <p>I enrolled the Windows minion with an Ubuntu Salt master. After checking the fingerprints and confirming remote execution, I ran a file baseline in test mode. Salt proposed two changes, a folder and a configuration file. I applied both and ran the state again. Nothing changed.</p>
+          <p>Then I ran a controlled test that added a line to the file. Salt flagged one difference in preview and left the edit in place. One repair restored the original SHA-256 hash. The final run reported zero changes. A separate PowerShell Direct check confirmed the file contents and running minion service.</p>
         </article>
         <article>
-          <h3>What I’m working on next</h3>
-          <p>My Docker Compose file includes the Windmill server, a worker and PostgreSQL. Next I’ll check that all three are running, verify the Salt master and match the minion’s key to the test server before accepting it.</p>
-          <p>Once Salt installs PowerShell and configures the Windows service, I’ll run the same states again. If the second run succeeds with zero changes, that’s my check for idempotency. I’ll handle patching and reboots separately, verify the updates, then approve the domain join locally and check the secure channel.</p>
+          <h3>Where the Windmill job stopped</h3>
+          <p>I ran Windmill Community with Docker Compose and PostgreSQL. I ran a Python test that returned 42 and checked that the worker could write requests and read results from a read-only mount. I also triggered a deliberate failure and checked the job log.</p>
+          <p>I deployed the flow and reviewed a live Salt preview for the PowerShell installer. After I resumed the flow, the controller logged a request for local confirmation and timed out. That left me with evidence of approval, but no verified installation. I stopped there to avoid repeating a change without knowing the server’s state.</p>
         </article>
       </div>
-      <p class="aside">For Ansible, I staged a separate controller VM, the setup media and the playbooks. The first thing I’ll check is whether Ansible can authenticate to the Windows 11 client and run a command.</p>
+      <div class="section-intro" style="margin-top: 2rem">
+        <h2>AI-assisted automation with Codex</h2>
+        <p>I set the target, defined what the job could change and decided when to proceed. Codex helped write and revise the PowerShell scripts, Salt states, Windmill workflow and Ansible playbook. I used the previews and guest checks to judge the results.</p>
+      </div>
+      <div class="notes">
+        <article>
+          <h3>Fixing a misleading installer check</h3>
+          <p>Our first script treated any running Windows Installer process as an active Salt installation. The service was already running. Codex revised the check to look at the specific MSI product, installation events and active transaction. I ran the revised check and confirmed the install had succeeded without a pending restart.</p>
+        </article>
+        <article>
+          <h3>Deciding what passed</h3>
+          <p>Codex checked PowerShell syntax and tested the broker with simulated Salt replies, including a stale plan and the wrong target. I ran the live Salt exercise separately. For Ansible, we checked the YAML and staged a controller-only playbook. That review covered the files only.</p>
+        </article>
+      </div>
       <div class="grid two generated" id="automation-entries"></div>
     </section>
 
@@ -134,7 +147,7 @@
             <p class="result">The lookup returned the correct DC. The client could reach the Kerberos, LDAP and SMB ports, and the secure channel test passed.</p></div>
           </article>
         </div>
-        <p class="aside"><strong>What’s left to check</strong> · I’ll sign in with a domain account and check the Kerberos tickets for that session. I also want to test VLAN isolation and restore the exported VMs in a test environment.</p>
+        <p class="aside"><strong>Recovery check</strong> · I tested an isolated server copy on the same Hyper-V host with no network adapters. It booted with Secure Boot enabled and reported a heartbeat. That test covered one server. I haven’t tested a domain recovery or a restore to a replacement host.</p>
       </div>
     </section>
 
@@ -150,13 +163,15 @@
 
     <section class="section band" id="vsphere">
       <div class="wrap">
-        <h2>VMware Hands-on Labs</h2>
+        <h2>VMware vSphere training</h2>
         <div class="grid two" id="vsphere-entries">
           <article class="card">
-            <h3>Virtualization 101 · Module 1</h3>
-            <p>I worked through Module 1 of HOL-2535-01-VCF-L in VMware’s hosted lab.</p>
-            <p><strong>How that relates to my lab</strong> · When I think through VM placement in vSphere, I ask the same questions I had to answer in Hyper-V. Does the ESXi host have enough CPU and memory? Is there room on the datastore? Which port group puts the VM on the right VLAN?</p>
-            <p>The RAM issue with my test server is a good example. I could create the virtual disk, but I had to hold off on starting the VM.</p>
+            <h3>Vendor-provided, hands-on training</h3>
+            <p>I completed VMware’s hosted training in the vSphere suite. The exercises covered vSphere administration, networking, security and storage.</p>
+          </article>
+          <article class="card">
+            <h3>How I approach VM placement</h3>
+            <p>In production I worked with Hyper-V and Failover Cluster Manager. In vSphere I’d start with the same capacity questions, then check the ESXi host, datastore and port group in vCenter before placing a VM.</p>
           </article>
         </div>
       </div>

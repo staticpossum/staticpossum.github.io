@@ -1,6 +1,6 @@
 # Justin Thomas | Infrastructure Engineering Portfolio
 
-A static portfolio covering Windows infrastructure, virtualization, deployment engineering and troubleshooting. It includes a sanitized Hyper-V and Active Directory case study, two read-only PowerShell checks, a change runbook, and explicitly labeled VMware hosted-lab practice.
+I document how I manage Windows infrastructure and how I tested automation in a five-VM Hyper-V lab. The case studies cover Salt drift repair, a Windmill approval and timeout, and my use of Codex to develop and check infrastructure code. I describe vendor-provided VMware training separately from my production experience.
 
 The site uses HTML, CSS and local JavaScript. Core content is readable without JavaScript. It needs no backend service, login or external assets.
 

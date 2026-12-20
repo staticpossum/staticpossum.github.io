@@ -24,8 +24,29 @@ Guest HTTPS status: 200
 The client secure channel, domain DNS, expected routes and DC port checks passed.
 ```
 
-For interactive authentication, sign in with a permitted domain user and check the identity and Kerberos tickets in that session. This check remains open.
+For interactive authentication, sign in with a permitted domain user and check the identity and Kerberos tickets in that session. The machine trust check alone cannot confirm an interactive sign-in.
 
 ## If validation fails
 
 Stop the cutover. Use the approved recovery path to return affected guests to their previous switch and tagging settings. Reverse only the approved adapter changes as needed. Recheck the original route, management session and outbound connectivity before retrying.
+
+## Related validation example — Salt file baseline
+
+I checked the target identity and key fingerprints before running this exercise. These are shortened examples of the two operations. Replace the example ID only with an approved, enrolled test minion.
+
+```sh
+salt 'example-server' state.apply vdi.baseline test=True
+# Review the proposed folder and file. Apply only after approval.
+salt 'example-server' state.apply vdi.baseline
+```
+
+The following counts summarize the live Windows Server exercise. The example commands use a substituted target and omit the controller’s output options.
+
+| Check | Proposed | Applied |
+| --- | ---: | ---: |
+| Initial preview and deployment | 2 | 2 |
+| Repeat | — | 0 |
+| Preview and repair after a deliberate edit | 1 | 1 |
+| Final repeat | — | 0 |
+
+I checked that preview left the edit intact. Repair restored the original file hash. PowerShell Direct confirmed the file contents and service status through a separate management path. This test covered the file baseline only.
