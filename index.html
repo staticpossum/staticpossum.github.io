@@ -85,7 +85,7 @@
     <section class="section wrap" id="automation">
       <div class="section-intro">
         <h2>Infrastructure automation</h2>
-        <p>I ran PowerShell on the Hyper-V host to provision the server. Salt manages the guest. Windmill coordinates requests through a restricted broker, so the worker doesn’t need administrator access to the host.</p>
+        <p>I ran PowerShell on the Hyper-V host to provision the server. I used Salt to define the desired state of a folder and file inside the guest. Windmill coordinated the preview and approval for a separate software installation.</p>
       </div>
       <figure class="workflow">
         <figcaption>Windows Server Day 1 · What ran in the lab</figcaption>
@@ -100,18 +100,18 @@
       <div class="notes">
         <article>
           <h3>Would Salt leave a working server alone?</h3>
-          <p>I enrolled the Windows minion with an Ubuntu Salt master. After checking the fingerprints and confirming remote execution, I ran a file baseline in test mode. Salt proposed two changes, a folder and a configuration file. I applied both and ran the state again. Nothing changed.</p>
+          <p>I enrolled the Windows minion with an Ubuntu Salt master. After checking the fingerprints and confirming remote execution, I ran a file baseline in test mode. Salt proposed two changes, a folder and a configuration file. I applied both and ran the state again. The repeat run made no changes, confirming the state was idempotent.</p>
           <p>Then I ran a controlled test that added a line to the file. Salt flagged one difference in preview and left the edit in place. One repair restored the original SHA-256 hash. The final run reported zero changes. A separate PowerShell Direct check confirmed the file contents and running minion service.</p>
         </article>
         <article>
           <h3>Where the Windmill job stopped</h3>
-          <p>I ran Windmill Community with Docker Compose and PostgreSQL. I ran a Python test that returned 42 and checked that the worker could write requests and read results from a read-only mount. I also triggered a deliberate failure and checked the job log.</p>
+          <p>I deployed Windmill Community with Docker Compose and PostgreSQL. A Python job returned 42. I also checked that the worker could submit requests and read results from a read-only mount. I also triggered a deliberate failure and checked the job log.</p>
           <p>I deployed the flow and reviewed a live Salt preview for the PowerShell installer. After I resumed the flow, the controller logged a request for local confirmation and timed out. That left me with evidence of approval, but no verified installation. I stopped there to avoid repeating a change without knowing the server’s state.</p>
         </article>
       </div>
       <div class="section-intro" style="margin-top: 2rem">
         <h2>AI-assisted automation with Codex</h2>
-        <p>I set the target, defined what the job could change and decided when to proceed. Codex helped write and revise the PowerShell scripts, Salt states, Windmill workflow and Ansible playbook. I used the previews and guest checks to judge the results.</p>
+        <p>I start with a requirement I can test. For the Salt baseline, the server needed a specific file, a second run had to leave it alone, and an edit had to be repairable. I read and adapt PowerShell scripts and use OpenAI Codex to help turn requirements like these into code.</p>
       </div>
       <div class="notes">
         <article>
@@ -119,8 +119,8 @@
           <p>Our first script treated any running Windows Installer process as an active Salt installation. The service was already running. Codex revised the check to look at the specific MSI product, installation events and active transaction. I ran the revised check and confirmed the install had succeeded without a pending restart.</p>
         </article>
         <article>
-          <h3>Deciding what passed</h3>
-          <p>Codex checked PowerShell syntax and tested the broker with simulated Salt replies, including a stale plan and the wrong target. I ran the live Salt exercise separately. For Ansible, we checked the YAML and staged a controller-only playbook. That review covered the files only.</p>
+          <h3>Reviewing and testing a change</h3>
+          <p>Codex helped refine PowerShell provisioning scripts, Python steps in Windmill, and YAML for Salt states and Ansible playbooks. It checked PowerShell syntax and tested simulated failures. I reviewed the live Salt dry run before applying the state and checked the result through PowerShell Direct. The Ansible playbook passed a YAML check. Check mode and live execution are still pending.</p>
         </article>
       </div>
       <div class="grid two generated" id="automation-entries"></div>
@@ -167,11 +167,11 @@
         <div class="grid two" id="vsphere-entries">
           <article class="card">
             <h3>Vendor-provided, hands-on training</h3>
-            <p>I completed VMware’s hosted training in the vSphere suite. The exercises covered vSphere administration, networking, security and storage.</p>
+            <p>I completed VMware’s hands-on training in the vSphere suite. The hosted exercises covered administration, virtual networking, security and storage. I also studied VM provisioning from templates, vMotion, HA, DRS and performance monitoring.</p>
           </article>
           <article class="card">
             <h3>How I approach VM placement</h3>
-            <p>In production I worked with Hyper-V and Failover Cluster Manager. In vSphere I’d start with the same capacity questions, then check the ESXi host, datastore and port group in vCenter before placing a VM.</p>
+            <p>In production I checked host capacity in Hyper-V and Failover Cluster Manager. For a new VM in vCenter Server, I’d check the ESXi host’s CPU and memory usage, free space on the datastore and the port group assigned to the VM.</p>
           </article>
         </div>
       </div>
@@ -180,15 +180,18 @@
 
     <section class="section wrap" id="artifacts">
       <div class="section-intro">
-        <h2>Runbook and PowerShell examples</h2>
-        <p>I use PowerShell for systems administration, provisioning, and configuration validation. I'm comfortable reading and adapting existing scripts, using documentation and AI-assisted development where appropriate.</p>
+        <h2>Infrastructure code and runbooks</h2>
+        <p>The Salt and Ansible examples show how I use infrastructure as code to specify what a file should contain and how it should be managed. For a Git review, I’d compare the proposed changes with the previous version, starting with the target, file paths and permissions.</p>
       </div>
       <div class="grid three">
-        <a class="card artifact" href="examples/runbook.md"><strong>Switch cutover runbook <b aria-hidden="true">↗</b></strong><span>What I checked before and after the change, plus the rollback steps.</span></a>
-        <a class="card artifact" href="examples/Get-VMStartupMemory.ps1.txt"><strong>VM startup memory <b aria-hidden="true">↗</b></strong><span>Compare configured startup memory with free host RAM.</span></a>
-        <a class="card artifact" href="examples/Test-DomainMember.ps1.txt"><strong>Domain member checks <b aria-hidden="true">↗</b></strong><span>Look up domain controllers and test the machine secure channel.</span></a>
+        <a class="card artifact" href="examples/runbook.md"><strong>Switch cutover runbook <b aria-hidden="true">↗</b></strong><span>Move guest traffic to a dedicated uplink. I checked the return route, kept the management session connected and verified HTTPS after the change.</span></a>
+        <a class="card artifact" href="examples/Get-VMStartupMemory.ps1.txt"><strong>VM startup memory <b aria-hidden="true">↗</b></strong><span>Compare free host RAM with a VM’s startup requirement. This read-only check helps decide whether starting the VM would leave enough memory for the host.</span></a>
+        <a class="card artifact" href="examples/Test-DomainMember.ps1.txt"><strong>Domain member checks <b aria-hidden="true">↗</b></strong><span>Query DNS for domain controllers and test the computer’s secure channel. This read-only check covers machine trust. User sign-in needs a separate test.</span></a>
+        <a class="card artifact" href="examples/baseline.sls.txt"><strong>Salt file baseline <b aria-hidden="true">↗</b></strong><span>Create a folder and maintain one file. In the live exercise I restored a deliberate edit, verified the original hash and confirmed the next run changed nothing.</span></a>
+        <a class="card artifact" href="examples/policy.yml.txt"><strong>Ansible policy file <b aria-hidden="true">↗</b></strong><span>Manage a local example file on the controller. The YAML parsed successfully. I still need to preview the change, run it and check the file and repeat result.</span></a>
+        <a class="card artifact" href="examples/workflow.txt"><strong>Windmill approval flow <b aria-hidden="true">↗</b></strong><span>Follow a software request from preview to approval. The job log shows where execution timed out and why I left the installation unconfirmed.</span></a>
       </div>
-      <p class="footnote">Both read-only PowerShell examples passed syntax checks. I haven’t run these sanitized versions against live systems.</p>
+      <p class="footnote">The two PowerShell samples passed syntax checks. The Salt and Ansible samples passed YAML parsing. These shortened examples haven’t been run against live systems.</p>
     </section>
   </main>
   <footer class="site-footer"><div class="wrap footer-inner"><strong>Justin Thomas · Infrastructure Engineering</strong><div><a href="https://github.com/staticpossum" rel="me">GitHub profile</a> · <a href="#top">Back to top ↑</a></div></div></footer>

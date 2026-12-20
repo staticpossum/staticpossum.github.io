@@ -1,0 +1,19 @@
+# Maintain a marker on one approved Windows test minion.
+# Shortened example. The live state checked the target and OS and
+# read the required text from Salt Pillar. This excerpt uses a literal.
+example-folder:
+  file.directory:
+    - name: 'C:/ProgramData/ExampleBaseline'
+    - makedirs: true
+
+example-marker:
+  file.managed:
+    - name: 'C:/ProgramData/ExampleBaseline/managed.txt'
+    - contents: 'Managed test marker'
+    - require:
+      - file: example-folder
+
+# Live state: preview proposed two changes, apply made two, repeat made zero.
+# A deliberate edit remained after preview. One repair restored the hash.
+# PowerShell Direct confirmed the contents. The last run made zero changes.
+# This excerpt was parsed as YAML only. Salt rendering and execution are pending.

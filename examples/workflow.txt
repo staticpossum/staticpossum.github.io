@@ -1,0 +1,29 @@
+Windmill Community | Windows software installation
+
+Goal
+    Review a fresh Salt preview before installing PowerShell on one server.
+
+Observed flow (simplified, no executable code)
+
+    Existing request and target
+           |
+    prepare       Check the request ID
+           |
+    plan          Request a Salt preview for the installer
+           |
+    approval      Pause for review, then resume
+           |
+    apply_salt    Request installation and a repeat check
+           |
+    timeout       The controller waited for local confirmation
+
+What I checked
+    A separate Python job returned 42. I tested the worker's access to
+    requests and results and checked the log from a deliberate failure.
+    The live run reached approval. The timeline showed the last step
+    starting after resume. The controller recorded the timeout.
+
+What remains open
+    A timeout alone cannot establish whether the installer ran. Before
+    retrying, check the original job and verify the installed version
+    on the guest. A successful repeat should report no further changes.

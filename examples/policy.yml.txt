@@ -1,0 +1,36 @@
+---
+# Example only. Manage a local policy file without installing updates.
+- name: Maintain a deployment policy example
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    policy_path: "{{ playbook_dir }}/example-policy.ini"
+  tasks:
+    - name: Check the destination without following links
+      ansible.builtin.stat:
+        path: "{{ policy_path }}"
+        follow: false
+        get_checksum: false
+      register: policy
+
+    - name: Allow only a missing file or a regular file with one link
+      ansible.builtin.assert:
+        that:
+          - ansible_connection == 'local'
+          - not policy.stat.exists or (policy.stat.isreg and policy.stat.nlink == 1)
+
+    - name: Keep the example policy private to its owner
+      ansible.builtin.copy:
+        dest: "{{ policy_path }}"
+        mode: '0600'
+        content: |
+          [deployment]
+          restart=manual
+          approval=required
+
+# YAML parsing passed. Ansible testing remains pending.
+# In a disposable directory, check syntax, then preview with --check --diff.
+# After review, apply and check the file contents and mode independently.
+# A repeat should report changed=0 and failed=0.
