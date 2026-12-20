@@ -32,7 +32,7 @@ Stop the cutover. Use the approved recovery path to return affected guests to th
 
 ## Related validation example — Salt file baseline
 
-I checked the target identity and key fingerprints before running this exercise. These are shortened examples of the two operations. Replace the example ID only with an approved, enrolled test minion.
+The lab script checked the target identity and key fingerprints, then ran the preview and apply in sequence. These shortened commands show how to run the steps manually. Replace the example ID only with an approved, enrolled test minion.
 
 ```sh
 salt 'example-server' state.apply vdi.baseline test=True
@@ -49,4 +49,4 @@ The following counts summarize the live Windows Server exercise. The example com
 | Preview and repair after a deliberate edit | 1 | 1 |
 | Final repeat | — | 0 |
 
-I checked that preview left the edit intact. Repair restored the original file hash. PowerShell Direct confirmed the file contents and service status through a separate management path. This test covered the file baseline only.
+The script checked that preview left the edit intact. Repair restored the original file hash. The script used PowerShell Direct to confirm the file contents and service status through a separate management path. This test covered the file baseline only.

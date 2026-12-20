@@ -100,8 +100,8 @@
       <div class="notes">
         <article>
           <h3>Would Salt leave a working server alone?</h3>
-          <p>I enrolled the Windows minion with an Ubuntu Salt master. After checking the fingerprints and confirming remote execution, I ran a file baseline in test mode. Salt proposed two changes, a folder and a configuration file. I applied both and ran the state again. The repeat run made no changes, confirming the state was idempotent.</p>
-          <p>Then I ran a controlled test that added a line to the file. Salt flagged one difference in preview and left the edit in place. One repair restored the original SHA-256 hash. The final run reported zero changes. A separate PowerShell Direct check confirmed the file contents and running minion service.</p>
+          <p>I enrolled the Windows minion with an Ubuntu Salt master and ran a scripted baseline test. The script checked the key fingerprints and confirmed remote execution. Salt proposed two changes in test mode, a folder and a configuration file. The script applied both and ran the state again. The repeat run made no changes, confirming the state was idempotent.</p>
+          <p>The script then added a line to the file. Salt flagged one difference in preview and left the edit in place. One repair restored the original SHA-256 hash. The final run reported zero changes. A separate PowerShell Direct check confirmed the file contents and running minion service.</p>
         </article>
         <article>
           <h3>Where the Windmill job stopped</h3>
@@ -120,7 +120,7 @@
         </article>
         <article>
           <h3>Reviewing and testing a change</h3>
-          <p>Codex helped refine PowerShell provisioning scripts, Python steps in Windmill, and YAML for Salt states and Ansible playbooks. It checked PowerShell syntax and tested simulated failures. I reviewed the live Salt dry run before applying the state and checked the result through PowerShell Direct. The Ansible playbook passed a YAML check. Check mode and live execution are still pending.</p>
+          <p>Codex helped refine PowerShell provisioning scripts, Python steps in Windmill, and YAML for Salt states and Ansible playbooks. It checked PowerShell syntax and tested simulated failures. The script I ran previewed and applied the Salt state, then used PowerShell Direct to verify the result independently of Salt. The Ansible playbook passed a YAML check. Check mode and live execution are still pending.</p>
         </article>
       </div>
       <div class="grid two generated" id="automation-entries"></div>
@@ -187,7 +187,7 @@
         <a class="card artifact" href="examples/runbook.md"><strong>Switch cutover runbook <b aria-hidden="true">↗</b></strong><span>Move guest traffic to a dedicated uplink. I checked the return route, kept the management session connected and verified HTTPS after the change.</span></a>
         <a class="card artifact" href="examples/Get-VMStartupMemory.ps1.txt"><strong>VM startup memory <b aria-hidden="true">↗</b></strong><span>Compare free host RAM with a VM’s startup requirement. This read-only check helps decide whether starting the VM would leave enough memory for the host.</span></a>
         <a class="card artifact" href="examples/Test-DomainMember.ps1.txt"><strong>Domain member checks <b aria-hidden="true">↗</b></strong><span>Query DNS for domain controllers and test the computer’s secure channel. This read-only check covers machine trust. User sign-in needs a separate test.</span></a>
-        <a class="card artifact" href="examples/baseline.sls.txt"><strong>Salt file baseline <b aria-hidden="true">↗</b></strong><span>Create a folder and maintain one file. In the live exercise I restored a deliberate edit, verified the original hash and confirmed the next run changed nothing.</span></a>
+        <a class="card artifact" href="examples/baseline.sls.txt"><strong>Salt file baseline <b aria-hidden="true">↗</b></strong><span>Create a folder and maintain one file. In the live exercise the script verified that Salt repaired a deliberate edit, restored the original hash and made no further changes.</span></a>
         <a class="card artifact" href="examples/policy.yml.txt"><strong>Ansible policy file <b aria-hidden="true">↗</b></strong><span>Manage a local example file on the controller. The YAML parsed successfully. I still need to preview the change, run it and check the file and repeat result.</span></a>
         <a class="card artifact" href="examples/workflow.txt"><strong>Windmill approval flow <b aria-hidden="true">↗</b></strong><span>Follow a software request from preview to approval. The job log shows where execution timed out and why I left the installation unconfirmed.</span></a>
       </div>
