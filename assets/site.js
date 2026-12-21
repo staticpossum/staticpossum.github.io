@@ -42,6 +42,31 @@
   document.addEventListener('focusin', closeOutsideMenu);
 })();
 
+for (const prompt of document.querySelectorAll('.prompt-examples .prompt')) {
+  const quote = prompt.querySelector('blockquote');
+  const copy = document.createElement('button');
+  const status = document.createElement('span');
+  const title = prompt.closest('details').querySelector('summary').textContent;
+  copy.type = 'button';
+  copy.textContent = 'Copy';
+  copy.setAttribute('aria-label', `Copy ${prompt.querySelector('strong').textContent.toLowerCase()} for ${title}`);
+  status.setAttribute('role', 'status');
+  prompt.append(copy, status);
+  let clear;
+  copy.addEventListener('click', async () => {
+    const text = Array.from(quote.querySelectorAll('p'), p => p.textContent).join('\n\n');
+    clearTimeout(clear);
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = 'Copied';
+    } catch {
+      window.getSelection().selectAllChildren(quote);
+      status.textContent = 'Text selected. Use your device’s Copy command.';
+    }
+    clear = setTimeout(() => { status.textContent = ''; }, 4000);
+  });
+}
+
 (() => {
   const collections = {
     vsphere: 'vsphere-entries',

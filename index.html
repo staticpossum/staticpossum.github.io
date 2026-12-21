@@ -9,9 +9,9 @@
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-  <link rel="stylesheet" href="assets/site.css?v=ba66d45713">
+  <link rel="stylesheet" href="assets/site.css?v=4adbad1b0d">
   <script defer src="assets/verified-training.js"></script>
-  <script defer src="assets/site.js?v=345f6ca774"></script>
+  <script defer src="assets/site.js?v=4b0d2b4b88"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -123,6 +123,70 @@
           <p>Codex helped refine PowerShell provisioning scripts, Python steps in Windmill, and YAML for Salt states and Ansible playbooks. It checked PowerShell syntax and tested simulated failures. The script I ran previewed and applied the Salt state, then used PowerShell Direct to verify the result independently of Salt. The Ansible playbook passed a YAML check. Check mode and live execution are still pending.</p>
         </article>
       </div>
+      <section class="prompt-examples" aria-labelledby="prompt-heading">
+        <h3 id="prompt-heading">AI-assisted development examples</h3>
+        <p>These are condensed, sanitized excerpts from my requests to Codex. I’ve kept later instructions separate. Some prompts may include wording drafted with AI assistance.</p>
+        <details>
+          <summary>PowerShell — Is the installer still running?</summary>
+          <div class="example-body">
+            <p>The Salt service was up, but the script still said it was installing. I wanted to know what the check was measuring before touching the server again.</p>
+            <div class="prompt">
+              <strong>Prompt</strong>
+              <blockquote><p>The Salt service is running. Installing returned True. Restart returned False.</p><p>Investigate the Installing flag and determine whether installation has fully completed. Verify the actual minion identity, fingerprint, key acceptance and master-to-minion communication. Don’t reinstall or restart unnecessarily.</p></blockquote>
+            </div>
+            <p><strong>What happened</strong> The original script flagged any running Windows Installer process. Codex revised the PowerShell check to look at the Salt product, installation events and active transaction.</p>
+            <p><strong>Validation</strong> I ran the revised check. It found a successful installation, a running service and no active transaction or pending restart. A later Salt ping succeeded. No reinstall was needed.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Salt — Will the same state fix a deliberate change?</summary>
+          <div class="example-body">
+            <p>I wanted to see what Salt would do on a working Windows server and what would happen if someone edited the managed file.</p>
+            <div class="prompt">
+              <strong>Prompt</strong>
+              <blockquote><p>Independently verify the resulting configuration. Reapply the state to demonstrate idempotency.</p><p>Introduce a harmless configuration deviation and demonstrate that Salt detects and corrects it.</p></blockquote>
+            </div>
+            <div class="prompt">
+              <strong>Follow-up</strong>
+              <blockquote><p>Execute the corrected baseline state in test mode. Apply the baseline state to the test server. Independently verify the actual files and configuration. Reapply the state and demonstrate zero unexpected changes.</p><p>Introduce one harmless configuration deviation. Detect the deviation in test mode. Correct the deviation and verify its removal. Demonstrate a final idempotent execution.</p></blockquote>
+            </div>
+            <p><strong>What happened</strong> Codex helped write the Salt state and the test script. I ran the script against a Windows Server minion. It managed one folder and one file, then added a line to the file to create drift.</p>
+            <p><strong>Validation</strong> Salt proposed two changes, applied both and made zero changes on repeat. The second preview detected one deviation and left it in place. One repair restored the original file hash. The final run made zero changes. The script used PowerShell Direct to check the contents and service independently of Salt.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Ansible — What can I test on the controller first?</summary>
+          <div class="example-body">
+            <p>I asked for a Windows configuration exercise, then narrowed the first test to a local file so I could review the playbook without changing an endpoint.</p>
+            <div class="prompt">
+              <strong>Prompt</strong>
+              <blockquote><p>Create a playbook that manages a test folder, file and harmless registry setting. Create a second playbook demonstrating Windows service management and software inventory.</p><p>Execute the playbooks twice to demonstrate idempotency. Provide rollback procedures and document actual results.</p></blockquote>
+            </div>
+            <div class="prompt">
+              <strong>Follow-up</strong>
+              <blockquote><p>Use the existing staged controller-only exercise. Complete syntax checking. Execute the playbook in check mode and inspect the proposed changes.</p><p>Apply the playbook. Independently verify the resulting configuration. Repeat the playbook and demonstrate idempotency.</p></blockquote>
+            </div>
+            <p><strong>What happened</strong> Codex helped prepare the Windows playbooks and a separate local exercise. The local playbook uses Ansible’s copy module to manage a small policy file with owner-only permissions.</p>
+            <p><strong>Validation</strong> The inventory structure and YAML passed preliminary checks. Ansible’s syntax check, check mode, live run and repeat test are still outstanding. I haven’t verified a change on the controller or a Windows endpoint.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Windmill — Why was there a second confirmation?</summary>
+          <div class="example-body">
+            <p>I wanted to see a real Salt preview in Windmill and know exactly when I was approving a change.</p>
+            <div class="prompt">
+              <strong>Prompt</strong>
+              <blockquote><p>Verify actual worker execution with a harmless Python script returning 42. Run a real Salt configuration preview through Windmill. Demonstrate the approval boundary.</p><p>Apply an approved configuration through the workflow. Independently verify the resulting changes on the test server.</p></blockquote>
+            </div>
+            <div class="prompt">
+              <strong>Later feedback</strong>
+              <blockquote><p>Favor standard vendor-supported commands and interfaces. Do not build another wrapper, management application, authentication broker, or dashboard merely to simplify the previous wrapper.</p><p>One meaningful approval boundary for each infrastructure change rather than redundant confirmations.</p></blockquote>
+            </div>
+            <p><strong>What happened</strong> I ran the Python test and got 42. The flow that Codex helped develop returned a live Salt preview and paused for approval. After I resumed it, the controller asked for another confirmation. I couldn’t tell whether it had received my input.</p>
+            <p><strong>Validation</strong> The controller timed out. The records confirm the preview and resume, but leave the installation and repeat run unverified. I asked to simplify the approval process. A single approval is still a proposed change.</p>
+          </div>
+        </details>
+      </section>
       <div class="grid two generated" id="automation-entries"></div>
     </section>
 
